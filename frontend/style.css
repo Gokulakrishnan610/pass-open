@@ -204,6 +204,7 @@ textarea { resize: vertical; line-height: 1.5; }
 .track .node { position: relative; width: 20px; height: 20px; border-radius: 50%; background: var(--canvas); border: 2px solid currentColor; display: grid; place-items: center; }
 .track .node::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
 .track .name { font-weight: 500; color: var(--ink); }
+.track .elev { display: block; font-size: 11px; color: var(--muted); font-weight: 400; font-variant-numeric: tabular-nums; }
 .track .gate { font-size: 11px; color: var(--muted); font-weight: 400; margin-left: 6px; }
 .st-open { color: var(--go); } .st-closing, .st-restricted { color: var(--caution); } .st-closed, .st-stuck { color: var(--stop); }
 

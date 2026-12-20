@@ -1,6 +1,7 @@
 """The Manali -> Sissu route through the Atal Tunnel, split into checkpoints.
 
-Coordinates are approximate. Drive times are typical winter-traffic minutes
+Coordinates and elevations (metres) are approximate. The Atal Tunnel is
+9.02 km long, at about 3,000 m. Drive times are typical winter-traffic minutes
 from the previous checkpoint.
 """
 
@@ -14,13 +15,13 @@ ROUTE_NAME = "Manali → Sissu (Atal Tunnel)"
 GATE = "solang"
 
 CHECKPOINTS = [
-    {"id": "manali", "name": "Manali", "lat": 32.2432, "lon": 77.1892, "drive_min": 0},
-    {"id": "palchan", "name": "Palchan", "lat": 32.2960, "lon": 77.1690, "drive_min": 20},
-    {"id": "solang", "name": "Solang Nala", "lat": 32.3166, "lon": 77.1580, "drive_min": 20},
-    {"id": "dhundi", "name": "Dhundi", "lat": 32.3530, "lon": 77.1430, "drive_min": 20},
-    {"id": "south_portal", "name": "Atal Tunnel (South Portal)", "lat": 32.3690, "lon": 77.1450, "drive_min": 15},
-    {"id": "north_portal", "name": "Atal Tunnel (North Portal)", "lat": 32.4380, "lon": 77.1620, "drive_min": 15},
-    {"id": "sissu", "name": "Sissu", "lat": 32.4823, "lon": 77.1236, "drive_min": 20},
+    {"id": "manali", "name": "Manali", "lat": 32.2432, "lon": 77.1892, "drive_min": 0, "elev_m": 2050},
+    {"id": "palchan", "name": "Palchan", "lat": 32.2960, "lon": 77.1690, "drive_min": 20, "elev_m": 2270},
+    {"id": "solang", "name": "Solang Nala", "lat": 32.3166, "lon": 77.1580, "drive_min": 20, "elev_m": 2480},
+    {"id": "dhundi", "name": "Dhundi", "lat": 32.3530, "lon": 77.1430, "drive_min": 20, "elev_m": 2900},
+    {"id": "south_portal", "name": "Atal Tunnel (South Portal)", "lat": 32.3690, "lon": 77.1450, "drive_min": 15, "elev_m": 3060},
+    {"id": "north_portal", "name": "Atal Tunnel (North Portal)", "lat": 32.4380, "lon": 77.1620, "drive_min": 15, "elev_m": 3070},
+    {"id": "sissu", "name": "Sissu", "lat": 32.4823, "lon": 77.1236, "drive_min": 20, "elev_m": 3130},
 ]
 
 IDS = [c["id"] for c in CHECKPOINTS]

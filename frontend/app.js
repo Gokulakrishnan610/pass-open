@@ -115,7 +115,7 @@ function renderStatus(s) {
 
   $("checkpoints").innerHTML = s.checkpoints
     .map((c) => `<li class="st-${c.state}"><span class="node"></span>
-      <span class="name">${esc(c.name)}${c.id === "solang" ? '<span class="gate">Police checkpoint</span>' : ""}</span>
+      <span class="name">${esc(c.name)}${c.id === "solang" ? '<span class="gate">Police checkpoint</span>' : ""}${c.elev_m ? `<span class="elev">${c.elev_m.toLocaleString("en-IN")} m</span>` : ""}</span>
       <span class="badge b-${c.state}">${esc(cpLabel(c))}</span></li>`)
     .join("");
 
