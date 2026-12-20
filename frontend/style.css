@@ -319,3 +319,13 @@ textarea { resize: vertical; line-height: 1.5; }
   .clock strong { font-size: 15px; min-width: 0; }
   .clock-plus { padding: 6px 8px; }
 }
+
+/* Verdict actions and live weather */
+.v-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.v-actions .share { color: #128c4a; }
+.wx { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; font-size: 13px; color: var(--muted); }
+.wx:empty { display: none; }
+.wx-label { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: var(--ink); }
+.wx-label .i { width: 14px; height: 14px; color: #128c4a; }
+.wx-chip { padding: 4px 10px; border-radius: 999px; background: var(--parchment); font-variant-numeric: tabular-nums; }
+.wx-chip b { color: var(--ink); font-weight: 600; }

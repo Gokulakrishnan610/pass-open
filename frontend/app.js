@@ -103,6 +103,7 @@ function badgeIcon(name) {
 }
 
 function renderStatus(s) {
+  loadLiveWeather(s.checkpoints);
   state.status = s;
   $("model-line").textContent = "AI agent: Strands Agents on " + s.model;
   $("clock").textContent = fmtTime(s.at);
@@ -180,10 +181,39 @@ function renderVerdict(v, who) {
       <ul class="reasons">${v.reasons.map((r) => `<li>${icon(reasonIcon(r))}<span>${esc(r)}</span></li>`).join("")}</ul>
       ${alt}
       <p class="sources">Sources: ${v.sources.map(esc).join(" · ") || "none"}</p>
-      ${watch ? `<button id="btn-watch" class="btn btn-secondary">${icon("bell-ring")}Watch my trip and warn me</button>` : ""}
+      <div class="v-actions">
+        ${watch ? `<button id="btn-watch" class="btn btn-secondary">${icon("bell-ring")}Watch my trip and warn me</button>` : ""}
+        <a class="btn btn-secondary share" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(shareText(v, head))}">${icon("message-circle")}Share on WhatsApp</a>
+      </div>
     </div>`;
   el.classList.remove("hidden");
   if (watch) $("btn-watch").onclick = (e) => busy(e.currentTarget, startTrip);
+}
+
+function shareText(v, head) {
+  return `${head}\nChecked on Pass Open? ${location.origin}`;
+}
+
+// Live weather right now from Open-Meteo (free, no key), shown in both modes.
+const WX_POINTS = ["manali", "solang", "sissu"];
+async function loadLiveWeather(cps) {
+  const pts = WX_POINTS.map((id) => cps.find((c) => c.id === id)).filter(Boolean);
+  if (!pts.length || state.wxLoaded) return;
+  state.wxLoaded = true;
+  try {
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${pts.map((p) => p.lat).join(",")}&longitude=${pts.map((p) => p.lon).join(",")}&current=temperature_2m,snowfall,wind_speed_10m&timezone=Asia%2FKolkata`;
+    const data = await (await fetch(url)).json();
+    const list = Array.isArray(data) ? data : [data];
+    $("live-weather").innerHTML = `<span class="wx-label">${icon("radio")}Live now</span>` + list
+      .map((d, i) => {
+        const c = d.current;
+        const snow = c.snowfall > 0 ? ` · snow ${c.snowfall} cm` : "";
+        return `<span class="wx-chip"><b>${esc(pts[i].name)}</b> ${Math.round(c.temperature_2m)}°C${snow} · wind ${Math.round(c.wind_speed_10m)} km/h</span>`;
+      })
+      .join("");
+  } catch (e) {
+    state.wxLoaded = false;
+  }
 }
 
 const TRIP_ICON = { ok: "navigation", leave_soon: "timer", leave_now: "bell-ring", turn_back: "triangle-alert" };
