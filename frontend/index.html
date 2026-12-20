@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pass Open? · Manali → Sissu snow-road check</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>❄️</text></svg>">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <span class="logo">❄️</span>
+      <div>
+        <h1>Pass Open?</h1>
+        <p class="tag">Go, or turn back? Snow-road answers for Manali → Sissu (Atal Tunnel)</p>
+      </div>
+    </div>
+    <div class="modes" role="tablist">
+      <button id="mode-demo" class="mode on" data-mode="demo">Sample day · 28 Dec</button>
+      <button id="mode-live" class="mode" data-mode="live">Live today</button>
+    </div>
+    <div class="clock">
+      <span class="clock-label" id="clock-label">Replay clock</span>
+      <strong id="clock">--:--</strong>
+      <button id="clock-plus" class="ghost small" title="Move the replay clock 10 minutes ahead">+10 min</button>
+    </div>
+  </header>
+
+  <nav class="story" id="story">
+    <span class="story-title">Replay the sample day:</span>
+    <button data-step="1">① 11:30 Priya asks</button>
+    <button data-step="2">② 12:40 Police post (Hindi)</button>
+    <button data-step="3">③ 1:40 Trip alert</button>
+    <button data-step="4">④ 2:09 Drivers stuck</button>
+    <button data-step="5">⑤ 2:15 Arjun asks</button>
+    <button data-step="0" class="ghost small">Reset</button>
+  </nav>
+
+  <main class="grid">
+    <!-- Traveller -->
+    <section class="card traveller">
+      <h2>🚗 Traveller</h2>
+      <div class="row">
+        <label>Going to
+          <select id="dest"></select>
+        </label>
+        <label class="check"><input type="checkbox" id="fourbyfour"> 4×4 vehicle</label>
+        <label>Language
+          <select id="lang">
+            <option value="en">English</option>
+            <option value="hi">हिन्दी</option>
+            <option value="ta">தமிழ்</option>
+          </select>
+        </label>
+      </div>
+      <button id="btn-check" class="primary big">Can we go now?</button>
+
+      <div id="verdict" class="verdict hidden"></div>
+
+      <div id="trip" class="trip hidden"></div>
+
+      <div class="ask">
+        <label for="question">Ask in your own words <span class="muted">(Strands agent)</span></label>
+        <div class="ask-row">
+          <input id="question" placeholder="We have kids and a hatchback. Is Sissu safe today?">
+          <button id="btn-ask">Ask</button>
+        </div>
+        <div id="answer" class="answer hidden"></div>
+      </div>
+    </section>
+
+    <!-- Road board -->
+    <section class="card board">
+      <h2>🗺️ Road board <span class="muted" id="route-name"></span></h2>
+      <div id="map"></div>
+      <ol id="checkpoints" class="checkpoints"></ol>
+      <p class="muted small" id="forecast-line"></p>
+      <div id="tripwires"></div>
+    </section>
+
+    <!-- Desk + Scouts -->
+    <section class="card side">
+      <h2>📢 Official updates</h2>
+      <div id="updates" class="updates"></div>
+      <details class="desk">
+        <summary>Paste a police / district / BRO post</summary>
+        <input id="post-source" placeholder="Source, e.g. Kullu Police">
+        <textarea id="post-text" rows="3" placeholder="Paste the post (Hindi or English)"></textarea>
+        <button id="btn-post">Read it with the AI agent</button>
+      </details>
+
+      <h2 class="mt">🏅 Snow Scouts</h2>
+      <p class="muted small">Report what you see. Each report earns badges and updates the road for everyone. 3 "stuck" reports within 2 km in 30 min warn all drivers headed there.</p>
+      <div class="row">
+        <input id="scout-name" placeholder="Your name" value="Priya (Chennai)">
+        <select id="scout-cp"></select>
+      </div>
+      <div class="kinds">
+        <button data-kind="clear">☀️ Clear</button>
+        <button data-kind="snowing">🌨️ Snowing</button>
+        <button data-kind="slippery">🧊 Slippery</button>
+        <button data-kind="stuck" class="danger">🚫 Stuck</button>
+      </div>
+      <div id="scout-result" class="small"></div>
+      <h3>Leaderboard</h3>
+      <ol id="leaderboard" class="leaderboard"></ol>
+    </section>
+  </main>
+
+  <footer>
+    <span id="model-line"></span> ·
+    Runs on AWS Lambda, API Gateway, DynamoDB, EventBridge Scheduler, S3 + CloudFront ·
+    Map © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · Forecast: <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a> ·
+    Sample day data is made up for the demo.
+  </footer>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

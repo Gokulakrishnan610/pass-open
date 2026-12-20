@@ -51,7 +51,7 @@ def trip_state(mode: str, trip: dict, at: datetime) -> dict:
     v = check(mode, trip["dest"], trip["four_by_four"], at, depart=datetime.fromisoformat(trip["depart"]))
     trip["verdict"] = v
     if v["verdict"] == "no_go":
-        state, msg = "turn_back", "⛔ Turn back now. " + " ".join(v["reasons"])
+        state, msg = "turn_back", f"⛔ Road problem on your route: {' '.join(v['reasons'])} Don't drive towards it until it clears; wait at a safe, warm spot."
     elif v["leave_dest_by"]:
         leave = datetime.fromisoformat(v["leave_dest_by"])
         left = leave - at
