@@ -115,6 +115,9 @@ docs/            architecture diagram
 ## Credits
 
 - Map: © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, via [Leaflet](https://leafletjs.com) (BSD-2)
+- Hero photo: "Himalayas as seen from Solang" by Chinchu.c, [CC BY-SA 4.0](https://commons.wikimedia.org/wiki/File:Himalayas_as_seen_from_Solang.jpg), via Wikimedia Commons
+- Icons: [Lucide](https://lucide.dev) (ISC)
+- Design principles: [docs/DESIGN.md](docs/DESIGN.md)
 - Forecast: [Open-Meteo](https://open-meteo.com) (CC BY 4.0)
 - AI tools used while building: Claude Code (coding assistant)
 

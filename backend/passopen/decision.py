@@ -113,7 +113,7 @@ def decide(
             # A future closure or 4x4 rule: be back past it before it starts.
             if danger is None or start < danger:
                 rule = "closes" if c["status"] == "closed" else "is 4×4 only"
-                danger, danger_why = start, f"Road beyond {route.name(cp)} {rule} from {fmt(start)} ({c['source']})."
+                danger, danger_why = start, f"Road beyond {route.name(cp)} {rule} from {fmt(start)}, says {c['source'].replace(' (sample)', '')}."
             sources.append(src)
             continue
         if c["status"] == "closed":

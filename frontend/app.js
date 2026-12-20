@@ -1,30 +1,17 @@
-/* Pass Open? web page. Talks to the API on AWS (API Gateway + Lambda). */
+/* Pass Open? web page. Talks to the API on AWS (CloudFront → API Gateway → Lambda). */
 const API = (window.PASSOPEN_API || "").replace(/\/$/, "");
 const TZ = "Asia/Kolkata";
 const $ = (id) => document.getElementById(id);
 
-const state = {
-  mode: "demo",
-  clock: "2026-12-28T11:30+05:30", // replay clock for the sample day
-  trip: null,
-  status: null,
-  map: null,
-  layers: null,
-};
+const state = { mode: "demo", clock: "2026-12-28T11:30+05:30", trip: null, status: null, four: false, map: null, layers: null, fitted: false };
 
 // ------------------------------------------------------------- helpers
-const fmtTime = (iso) =>
-  iso ? new Date(iso).toLocaleTimeString("en-IN", { timeZone: TZ, hour: "numeric", minute: "2-digit" }) : "";
+const fmtTime = (iso) => (iso ? new Date(iso).toLocaleTimeString("en-IN", { timeZone: TZ, hour: "numeric", minute: "2-digit" }).replace(" am", " AM").replace(" pm", " PM") : "");
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-
-function addMinutes(iso, min) {
-  const d = new Date(new Date(iso).getTime() + min * 60000);
-  const ist = new Date(d.getTime() + 330 * 60000).toISOString().slice(0, 16);
-  return ist + "+05:30";
-}
-function clockAt(hhmm) {
-  return `2026-12-28T${hhmm}+05:30`;
-}
+const noEmoji = (s) => String(s ?? "").replace(/[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}\uFE0F\u200D]/gu, "").replace(/\s{2,}/g, " ").trim();
+const icon = (name, cls = "") => `<svg class="i ${cls}" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+const addMinutes = (iso, min) => new Date(new Date(iso).getTime() + (min + 330) * 60000).toISOString().slice(0, 16) + "+05:30";
+const clockAt = (hhmm) => `2026-12-28T${hhmm}+05:30`;
 
 async function api(method, path, body = {}) {
   const payload = { mode: state.mode, ...(state.mode === "demo" ? { at: state.clock } : {}), ...body };
@@ -38,9 +25,10 @@ async function api(method, path, body = {}) {
   return data;
 }
 
-function toast(msg, ms = 3500) {
+function toast(msg, kind = "info", ms = 4000) {
+  const ic = { info: "info", alert: "bell-ring", stop: "siren", ok: "circle-check" }[kind] || "info";
   const t = $("toast");
-  t.textContent = msg;
+  t.innerHTML = icon(ic) + `<span>${esc(noEmoji(msg))}</span>`;
   t.classList.remove("hidden");
   clearTimeout(toast._t);
   toast._t = setTimeout(() => t.classList.add("hidden"), ms);
@@ -48,66 +36,77 @@ function toast(msg, ms = 3500) {
 
 async function busy(btn, fn) {
   btn.disabled = true;
-  btn.classList.add("spin");
+  btn.classList.add("busy");
   try {
     return await fn();
   } catch (e) {
-    toast("⚠️ " + e.message);
+    toast(e.message, "stop");
   } finally {
     btn.disabled = false;
-    btn.classList.remove("spin");
+    btn.classList.remove("busy");
   }
 }
 
 // ---------------------------------------------------------------- map
+const COLORS = { open: "#15803d", closing: "#b45309", restricted: "#b45309", closed: "#b91c1c", stuck: "#b91c1c" };
+const KIND_ICON = { clear: "sun", snowing: "cloud-snow", slippery: "snowflake", stuck: "octagon-x" };
+
 function initMap() {
-  state.map = L.map("map", { zoomControl: true, scrollWheelZoom: false }).setView([32.36, 77.16], 11);
-  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-    maxZoom: 16,
-    attribution: "© OpenStreetMap contributors",
+  state.map = L.map("map", { zoomControl: false, scrollWheelZoom: false, attributionControl: true }).setView([32.36, 77.16], 11);
+  L.control.zoom({ position: "bottomright" }).addTo(state.map);
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 17,
+    attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
   }).addTo(state.map);
   state.layers = L.layerGroup().addTo(state.map);
 }
 
-const COLORS = { open: "#12a150", closing: "#e08a00", restricted: "#e08a00", closed: "#d63333", stuck: "#d63333" };
-const LABEL = { open: "Open", closing: "Rule starts later", restricted: "4×4 only", closed: "Closed", stuck: "Drivers stuck" };
-function cpLabel(c) {
-  const u = c.update;
-  if (c.state === "closing" && u) return (u.status === "closed" ? "Closes at " : "4×4 only from ") + fmtTime(u.effective_from);
-  return LABEL[c.state];
-}
-
 function drawMap(s) {
-  if (!state.map) return;
   state.layers.clearLayers();
   const pts = s.checkpoints.map((c) => [c.lat, c.lon]);
+  L.polyline(pts, { color: "#ffffff", weight: 9, opacity: 0.9 }).addTo(state.layers);
   for (let i = 1; i < s.checkpoints.length; i++) {
-    L.polyline([pts[i - 1], pts[i]], { color: COLORS[s.checkpoints[i].state], weight: 6, opacity: 0.8 }).addTo(state.layers);
+    L.polyline([pts[i - 1], pts[i]], { color: COLORS[s.checkpoints[i].state], weight: 5, opacity: 0.95, lineCap: "round" }).addTo(state.layers);
   }
-  s.checkpoints.forEach((c) => {
-    L.circleMarker([c.lat, c.lon], { radius: 8, color: "#fff", weight: 2, fillColor: COLORS[c.state], fillOpacity: 1 })
-      .bindTooltip(`${c.name}: ${cpLabel(c)}`)
+  s.tripwires.forEach((t) => L.circle([t.lat, t.lon], { radius: 2000, color: COLORS.stuck, weight: 1.5, fillOpacity: 0.08 }).addTo(state.layers));
+  s.checkpoints.forEach((c, i) => {
+    const big = i === 0 || i === s.checkpoints.length - 1 || c.id === "solang";
+    L.circleMarker([c.lat, c.lon], { radius: big ? 7 : 5, color: "#fff", weight: 2.5, fillColor: COLORS[c.state], fillOpacity: 1 })
+      .bindTooltip(`${c.name} · ${cpLabel(c)}`, { direction: "right", offset: [8, 0] })
       .addTo(state.layers);
   });
   s.reports.forEach((r) => {
-    const icon = { clear: "☀️", snowing: "🌨️", slippery: "🧊", stuck: "🚫" }[r.kind];
-    L.marker([r.lat, r.lon], { icon: L.divIcon({ html: `<span style="font-size:20px">${icon}</span>`, className: "", iconSize: [22, 22] }) })
-      .bindTooltip(`${esc(r.scout)}: ${r.kind} at ${fmtTime(r.at)}`)
+    const html = `<div class="pin pin-${r.kind}">${icon(KIND_ICON[r.kind])}</div>`;
+    L.marker([r.lat, r.lon], { icon: L.divIcon({ html, className: "", iconSize: [26, 26], iconAnchor: [13, 13] }) })
+      .bindTooltip(`${r.scout}: ${r.kind}, ${fmtTime(r.at)}`)
       .addTo(state.layers);
   });
-  s.tripwires.forEach((t) => {
-    L.circle([t.lat, t.lon], { radius: 2000, color: "#d63333", fillOpacity: 0.12 }).addTo(state.layers);
-  });
-  state.map.fitBounds(pts, { padding: [20, 20] });
+  if (!state.fitted) {
+    state.map.fitBounds(pts, { padding: [24, 24] });
+    state.fitted = true;
+  }
 }
 
 // ------------------------------------------------------------- render
+const LABEL = { open: "Open", restricted: "4×4 only", closed: "Closed", stuck: "Drivers stuck" };
+function cpLabel(c) {
+  const u = c.update;
+  if (c.state === "closing" && u) return (u.status === "closed" ? "Closes " : "4×4 only from ") + fmtTime(u.effective_from);
+  return LABEL[c.state] || "Open";
+}
+
+function badgeIcon(name) {
+  if (/tripwire/i.test(name)) return "shield-check";
+  if (/first snow/i.test(name)) return "snowflake";
+  if (/trusted/i.test(name)) return "award";
+  return "map-pin";
+}
+
 function renderStatus(s) {
   state.status = s;
-  $("route-name").textContent = s.route;
-  $("model-line").textContent = "AI: Strands Agents on " + s.model;
+  $("model-line").textContent = "AI agent: Strands Agents on " + s.model;
   $("clock").textContent = fmtTime(s.at);
-  $("clock-label").textContent = state.mode === "demo" ? "Replay clock · 28 Dec" : "Now (IST)";
+  $("clock-label").textContent = state.mode === "demo" ? "28 Dec" : "Today";
 
   if (!$("dest").options.length) {
     s.checkpoints.slice(1).forEach((c) => $("dest").add(new Option(c.name, c.id, false, c.id === "sissu")));
@@ -115,68 +114,89 @@ function renderStatus(s) {
   }
 
   $("checkpoints").innerHTML = s.checkpoints
-    .map((c) => `<li><span class="dot s-${c.state}"></span><b>${esc(c.name)}</b> <span class="muted">${cpLabel(c)}</span></li>`)
+    .map((c) => `<li class="st-${c.state}"><span class="node"></span>
+      <span class="name">${esc(c.name)}${c.id === "solang" ? '<span class="gate">Police checkpoint</span>' : ""}</span>
+      <span class="badge b-${c.state}">${esc(cpLabel(c))}</span></li>`)
     .join("");
 
-  const snow = s.heavy_snow ? `Heavy snow forecast near ${s.heavy_snow.name} from ${fmtTime(s.heavy_snow.at)}. ` : "No heavy snow in the forecast. ";
-  $("forecast-line").textContent = s.forecast_updated ? `${snow}${s.forecast_source}, updated ${fmtTime(s.forecast_updated)}.` : "No forecast loaded yet.";
+  const snow = s.heavy_snow ? `Heavy snow expected near ${s.heavy_snow.name} from ${fmtTime(s.heavy_snow.at)}.` : "No heavy snow in the forecast.";
+  $("forecast-line").innerHTML = s.forecast_updated ? `${icon("cloud-snow")} ${esc(snow)} ${esc(s.forecast_source)}, updated ${fmtTime(s.forecast_updated)}.` : "Forecast not loaded yet.";
 
   $("tripwires").innerHTML = s.tripwires
-    .map((t) => `<div class="tripwire">🚨 <b>Tripwire near ${esc(t.name)}</b>: ${t.drivers.length} drivers stuck since ${fmtTime(t.since)}. Everyone heading there is being warned, before any official update.</div>`)
+    .map((t) => `<div class="alert">${icon("siren")}<div><b>Tripwire near ${esc(t.name)}</b><br>${t.drivers.length} drivers report being stuck since ${fmtTime(t.since)}. Everyone heading there is being warned, before any official update.</div></div>`)
     .join("");
 
   $("updates").innerHTML =
     s.updates
-      .map(
-        (u) => `<div class="update">
-      <div class="meta">${esc(u.source)} · ${fmtTime(u.posted_at)}</div>
-      <div><b>${esc(u.summary_en)}</b></div>
-      <div class="facts"><span class="pill">${esc(u.status)}</span><span class="pill">${esc(u.vehicles)}</span>${u.effective_from ? `<span class="pill">from ${fmtTime(u.effective_from)}</span>` : ""}<span class="pill">${esc(u.checkpoints.length)} checkpoints</span></div>
-      <div class="raw">"${esc(u.raw)}"</div>
-      <div class="meta">Read by ${esc(u.parsed_by)}</div>
-    </div>`
-      )
-      .join("") || `<p class="muted small">No official updates yet.</p>`;
+      .map((u) => {
+        const st = u.status === "closed" ? "closed" : u.status === "restricted" ? "restricted" : "open";
+        const stLabel = u.status === "closed" ? "Closed" : u.status === "restricted" ? (u.vehicles === "4x4" ? "4×4 only" : "Restricted") : "Open";
+        return `<article class="update">
+          <div class="u-meta">${icon("megaphone")}${esc(u.source)} · ${fmtTime(u.posted_at)}</div>
+          <p class="u-sum">${esc(u.summary_en)}</p>
+          <div class="u-facts"><span class="badge b-${st}">${stLabel}</span>${u.effective_from ? `<span class="badge b-neutral">From ${fmtTime(u.effective_from)}</span>` : ""}<span class="badge b-neutral">${u.checkpoints.length} checkpoints</span></div>
+          <p class="u-raw">${esc(u.raw)}</p>
+          <div class="u-by">${icon("sparkles")}Read by ${esc(u.parsed_by)}</div>
+        </article>`;
+      })
+      .join("") || `<p class="muted">No official updates yet.</p>`;
 
   $("leaderboard").innerHTML =
-    s.leaderboard.map((x) => `<li><b>${esc(x.name)}</b> · ${x.points} pts<span class="badges">${x.badges.map(esc).join(" · ")}</span></li>`).join("") ||
-    `<li class="muted">No scouts yet. Be the first!</li>`;
+    s.leaderboard
+      .map((x) => `<li><div><b>${esc(x.name)}</b><div class="badges">${x.badges.map((b) => `<span class="badge b-neutral">${icon(badgeIcon(b))}${esc(noEmoji(b))}</span>`).join("")}</div></div><span class="pts">${x.points} pts</span></li>`)
+      .join("") || `<li class="muted" style="display:block">No scouts yet. Be the first to report.</li>`;
 
   drawMap(s);
+}
+
+const VERDICT_ICON = { go: "circle-check", go_turn_back: "timer", no_go: "octagon-x" };
+function reasonIcon(r) {
+  if (/snow/i.test(r)) return "cloud-snow";
+  if (/4×4|4x4/i.test(r)) return "car-front";
+  if (/stuck/i.test(r)) return "siren";
+  if (/closed|closes/i.test(r)) return "octagon-x";
+  if (/too late|reach/i.test(r)) return "clock";
+  return "info";
 }
 
 function renderVerdict(v, who) {
   const lang = $("lang").value;
   const el = $("verdict");
-  el.className = "verdict " + v.verdict;
+  $("verdict-empty").classList.add("hidden");
+  el.className = "card verdict v-" + v.verdict;
+  const head = noEmoji(v.headline[lang] || v.headline.en);
   const times = v.leave_dest_by
     ? `<div class="times">
         <div class="time"><span>Leave ${esc(v.dest_name)} by</span><b>${fmtTime(v.leave_dest_by)}</b></div>
-        <div class="time"><span>Be back past ${esc(v.gate_name)} by</span><b>${fmtTime(v.back_past_gate_by)}</b></div>
+        <div class="time"><span>Back past ${esc(v.gate_name.split(" ")[0])} by</span><b>${fmtTime(v.back_past_gate_by)}</b></div>
       </div>`
     : "";
-  const alt = v.alternative ? `<div class="alt">Safe today: ${esc(v.alternative.headline[lang] || v.alternative.headline.en)}</div>` : "";
-  const canWatch = v.verdict !== "no_go";
+  const alt = v.alternative ? `<div class="alt">${icon("navigation")}<span>Safe today: ${esc(noEmoji(v.alternative.headline[lang] || v.alternative.headline.en))}</span></div>` : "";
+  const watch = v.verdict !== "no_go" && !state.trip;
   el.innerHTML = `
-    ${who ? `<div class="muted small">${esc(who)}</div>` : ""}
-    <div class="headline">${esc(v.headline[lang] || v.headline.en)}</div>
-    ${times}
-    <ul>${v.reasons.map((r) => `<li>${esc(r)}</li>`).join("")}</ul>
-    ${alt}
-    <div class="sources">Sources: ${v.sources.map(esc).join(" · ") || "none"}</div>
-    ${canWatch && !state.trip ? `<div class="actions"><button id="btn-watch" class="primary">🔔 Watch my trip and warn me</button></div>` : ""}`;
+    <div class="v-band">${icon(VERDICT_ICON[v.verdict])}<div>${who ? `<div class="v-who">${esc(who)}</div>` : ""}<div class="v-head">${esc(head)}</div></div></div>
+    <div class="v-body">
+      ${times}
+      <ul class="reasons">${v.reasons.map((r) => `<li>${icon(reasonIcon(r))}<span>${esc(r)}</span></li>`).join("")}</ul>
+      ${alt}
+      <p class="sources">Sources: ${v.sources.map(esc).join(" · ") || "none"}</p>
+      ${watch ? `<button id="btn-watch" class="btn btn-secondary">${icon("bell-ring")}Watch my trip and warn me</button>` : ""}
+    </div>`;
   el.classList.remove("hidden");
-  if (canWatch) $("btn-watch").onclick = (e) => busy(e.target, startTrip);
+  if (watch) $("btn-watch").onclick = (e) => busy(e.currentTarget, startTrip);
 }
 
+const TRIP_ICON = { ok: "navigation", leave_soon: "timer", leave_now: "bell-ring", turn_back: "triangle-alert" };
 function renderTrip(t) {
   const el = $("trip");
   if (!t) return el.classList.add("hidden");
-  el.className = "trip " + t.state;
-  el.innerHTML = `<div class="muted small">Watching ${esc(t.family)}'s trip to ${esc(t.verdict.dest_name)} · left ${fmtTime(t.depart)}</div>
-    <div class="msg">${esc(t.message)}</div>`;
-  if (t.message.startsWith("🔔")) renderVerdict(t.verdict, `Updated for ${t.family}'s trip`);
-  if (["leave_soon", "leave_now", "turn_back"].includes(t.state) || t.message.startsWith("🔔")) toast(t.message, 5000);
+  const updated = t.message.startsWith("🔔");
+  el.className = "card trip s-" + t.state + (t.state !== "ok" || updated ? " flash" : "");
+  el.innerHTML = `<div class="trip-icon">${icon(updated ? "bell-ring" : TRIP_ICON[t.state])}</div>
+    <div><div class="trip-who">Watching ${esc(t.family)}'s trip to ${esc(t.verdict.dest_name)} · left ${fmtTime(t.depart)}</div>
+    <div class="trip-msg">${esc(noEmoji(t.message))}</div></div>`;
+  if (updated) renderVerdict(t.verdict, `Updated for ${t.family}'s trip`);
+  if (t.state !== "ok" || updated) toast(t.message, t.state === "turn_back" ? "stop" : "alert", 5000);
 }
 
 // ------------------------------------------------------------- actions
@@ -190,23 +210,23 @@ async function refresh() {
 }
 
 async function checkNow(who) {
-  const v = await api("POST", "/api/check", { dest: $("dest").value, four_by_four: $("fourbyfour").checked });
+  const v = await api("POST", "/api/check", { dest: $("dest").value, four_by_four: state.four });
   renderVerdict(v, who);
   return v;
 }
 
 async function startTrip() {
-  const r = await api("POST", "/api/trips", { dest: $("dest").value, four_by_four: $("fourbyfour").checked, family: $("scout-name").value.split(" ")[0] || "Family", lang: $("lang").value });
-  if (!r.trip) return toast("Not safe to start this trip.");
+  const r = await api("POST", "/api/trips", { dest: $("dest").value, four_by_four: state.four, family: $("scout-name").value.split(" ")[0] || "Family", lang: $("lang").value });
+  if (!r.trip) return toast("It's not safe to start this trip now.", "stop");
   state.trip = r.trip;
   renderTrip(r.trip);
   $("btn-watch")?.remove();
-  toast("🔔 Trip watch on. We'll warn you before the turn-back time.");
+  toast("Trip watch is on. We'll warn you before your turn-back time.", "ok");
 }
 
 async function ask() {
-  const r = await api("POST", "/api/ask", { question: $("question").value, lang: $("lang").value, dest: $("dest").value, four_by_four: $("fourbyfour").checked });
-  $("answer").innerHTML = `${esc(r.answer)}<span class="by">Answered by a Strands agent · ${esc(r.answered_by)}</span>`;
+  const r = await api("POST", "/api/ask", { question: $("question").value, lang: $("lang").value, dest: $("dest").value, four_by_four: state.four });
+  $("answer").innerHTML = `${esc(noEmoji(r.answer))}<span class="by">${icon("sparkles")}Strands agent · ${esc(r.answered_by)}</span>`;
   $("answer").classList.remove("hidden");
   renderVerdict(r.verdict);
 }
@@ -215,7 +235,7 @@ async function sendPost() {
   const text = $("post-text").value.trim();
   if (!text) return toast("Paste a post first.");
   const c = await api("POST", "/api/posts", { text, source: $("post-source").value });
-  toast(`📢 Read: ${c.summary_en}`, 5000);
+  toast(`New official update read: ${c.summary_en}`, "alert", 5000);
   $("post-text").value = "";
   $("post-source").value = "";
   await refresh();
@@ -223,13 +243,21 @@ async function sendPost() {
 
 async function report(kind, extra = {}) {
   const r = await api("POST", "/api/reports", { kind, scout: $("scout-name").value, checkpoint: $("scout-cp").value, ...extra });
-  const nb = r.new_badges.length ? ` New badge: ${r.new_badges.join(", ")}` : "";
-  $("scout-result").textContent = `Thanks ${r.scout.name}! +10 pts (${r.scout.points} total).${nb}`;
-  if (r.tripwires.length) toast(`🚨 Tripwire: drivers stuck near ${r.tripwires[0].name}. Warning everyone heading there.`, 5000);
+  const nb = r.new_badges.length ? ` New badge: ${r.new_badges.map(noEmoji).join(", ")}.` : "";
+  $("scout-result").textContent = `Thanks, ${r.scout.name}. +10 points (${r.scout.points} total).${nb}`;
+  if (r.tripwires.length) toast(`Tripwire: drivers stuck near ${r.tripwires[0].name}. Warning everyone heading there.`, "stop", 5000);
   return r;
 }
 
 // ------------------------------------------------------------ story
+function setVehicle(v) {
+  state.four = v === "4x4";
+  document.querySelectorAll("[data-vehicle]").forEach((b) => {
+    b.classList.toggle("on", b.dataset.vehicle === v);
+    b.setAttribute("aria-checked", b.dataset.vehicle === v);
+  });
+}
+
 async function step(n) {
   const btn = document.querySelector(`[data-step="${n}"]`);
   await busy(btn, async () => {
@@ -238,8 +266,10 @@ async function step(n) {
       state.clock = r.start;
       state.trip = null;
       ["verdict", "trip", "answer"].forEach((id) => $(id).classList.add("hidden"));
+      $("verdict-empty").classList.remove("hidden");
       $("post-text").value = "";
-      document.querySelectorAll(".story button").forEach((b) => b.classList.remove("done"));
+      $("scout-result").textContent = "";
+      document.querySelectorAll(".steps button").forEach((b) => b.classList.remove("done"));
       $("scout-name").value = "Priya (Chennai)";
       await refresh();
       return;
@@ -247,10 +277,10 @@ async function step(n) {
     if (n === 1) {
       state.clock = clockAt("11:30");
       $("dest").value = "sissu";
-      $("fourbyfour").checked = false;
+      setVehicle("car");
       $("scout-name").value = "Priya (Chennai)";
       await refresh();
-      await checkNow("Priya's family, Manali, 11:30 AM. Hatchback, two kids, grandparents.");
+      await checkNow("Priya's family · Manali, 11:30 AM · hatchback, two kids");
       await startTrip();
     }
     if (n === 2) {
@@ -276,9 +306,9 @@ async function step(n) {
     if (n === 5) {
       state.clock = clockAt("14:15");
       $("dest").value = "sissu";
-      $("fourbyfour").checked = false;
+      setVehicle("car");
       await refresh();
-      await checkNow("Arjun's family, Manali, 2:15 PM. Sedan, first snow trip.");
+      await checkNow("Arjun's family · Manali, 2:15 PM · sedan, first snow trip");
     }
     btn.classList.add("done");
   });
@@ -287,24 +317,29 @@ async function step(n) {
 // --------------------------------------------------------------- wire
 function setMode(mode) {
   state.mode = mode;
-  document.querySelectorAll(".mode").forEach((b) => b.classList.toggle("on", b.dataset.mode === mode));
+  document.querySelectorAll("[data-mode]").forEach((b) => {
+    b.classList.toggle("on", b.dataset.mode === mode);
+    b.setAttribute("aria-selected", b.dataset.mode === mode);
+  });
   $("story").classList.toggle("hidden", mode !== "demo");
   $("clock-plus").classList.toggle("hidden", mode !== "demo");
   state.trip = null;
   ["verdict", "trip", "answer"].forEach((id) => $(id).classList.add("hidden"));
-  refresh().catch((e) => toast("⚠️ " + e.message));
+  $("verdict-empty").classList.remove("hidden");
+  refresh().catch((e) => toast(e.message, "stop"));
 }
 
 window.addEventListener("DOMContentLoaded", async () => {
   initMap();
-  document.querySelectorAll(".mode").forEach((b) => (b.onclick = () => setMode(b.dataset.mode)));
+  document.querySelectorAll("[data-mode]").forEach((b) => (b.onclick = () => setMode(b.dataset.mode)));
+  document.querySelectorAll("[data-vehicle]").forEach((b) => (b.onclick = () => setVehicle(b.dataset.vehicle)));
   document.querySelectorAll("[data-step]").forEach((b) => (b.onclick = () => step(+b.dataset.step)));
-  $("clock-plus").onclick = (e) => busy(e.target, async () => { state.clock = addMinutes(state.clock, 10); await refresh(); });
-  $("btn-check").onclick = (e) => busy(e.target, () => checkNow());
-  $("btn-ask").onclick = (e) => busy(e.target, ask);
+  $("clock-plus").onclick = (e) => busy(e.currentTarget, async () => { state.clock = addMinutes(state.clock, 10); await refresh(); });
+  $("btn-check").onclick = (e) => busy(e.currentTarget, () => checkNow());
+  $("btn-ask").onclick = (e) => busy(e.currentTarget, ask);
   $("question").onkeydown = (e) => e.key === "Enter" && $("btn-ask").click();
-  $("btn-post").onclick = (e) => busy(e.target, sendPost);
-  document.querySelectorAll("[data-kind]").forEach((b) => (b.onclick = (e) => busy(e.target, async () => { await report(b.dataset.kind); await refresh(); })));
+  $("btn-post").onclick = (e) => busy(e.currentTarget, sendPost);
+  document.querySelectorAll("[data-kind]").forEach((b) => (b.onclick = (e) => busy(e.currentTarget, async () => { await report(b.dataset.kind); await refresh(); })));
   setInterval(() => state.mode === "live" && refresh().catch(() => {}), 60000);
 
   const s = await api("GET", "/api/status").catch(() => null);
