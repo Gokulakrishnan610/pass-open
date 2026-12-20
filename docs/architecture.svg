@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" font-family="Inter, Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5d6f86"/></marker>
+    <style>
+      .box{fill:#fff;stroke:#c9d6e6;stroke-width:2;rx:14}
+      .aws{fill:#fff7ec;stroke:#ff9900;stroke-width:2.5}
+      .oss{fill:#eef6ff;stroke:#1f6fd1;stroke-width:2.5}
+      .t{font-size:19px;font-weight:700;fill:#0f2137}
+      .s{font-size:14px;fill:#5d6f86}
+      .l{stroke:#5d6f86;stroke-width:2;fill:none;marker-end:url(#a)}
+      .lab{font-size:13px;fill:#5d6f86}
+    </style>
+  </defs>
+  <rect width="1280" height="720" fill="#f4f8fc"/>
+  <text x="40" y="52" font-size="30" font-weight="800" fill="#0f2137">Pass Open? on AWS</text>
+  <text x="40" y="80" font-size="16" fill="#5d6f86">Orange = AWS cloud services · Blue = AWS open source</text>
+
+  <!-- users -->
+  <rect class="box" x="40" y="130" width="200" height="90" rx="14"/>
+  <text class="t" x="60" y="165">Traveller</text><text class="s" x="60" y="190">Can we go? Trip watch</text>
+  <rect class="box" x="40" y="250" width="200" height="90" rx="14"/>
+  <text class="t" x="60" y="285">Snow Scouts</text><text class="s" x="60" y="310">Road reports, badges</text>
+  <rect class="box" x="40" y="370" width="200" height="90" rx="14"/>
+  <text class="t" x="60" y="405">Officials</text><text class="s" x="60" y="430">Paste police / BRO posts</text>
+
+  <!-- edge -->
+  <rect class="aws" x="300" y="230" width="210" height="130" rx="14"/>
+  <text class="t" x="320" y="270">CloudFront</text><text class="s" x="320" y="295">one HTTPS address</text>
+  <text class="s" x="320" y="320">/ → S3 web page</text><text class="s" x="320" y="342">/api/* → API Gateway</text>
+  <rect class="aws" x="300" y="420" width="210" height="80" rx="14"/>
+  <text class="t" x="320" y="455">S3</text><text class="s" x="320" y="480">web page (private, OAC)</text>
+
+  <rect class="aws" x="570" y="245" width="200" height="100" rx="14"/>
+  <text class="t" x="590" y="285">API Gateway</text><text class="s" x="590" y="310">HTTP API</text>
+
+  <!-- lambda -->
+  <rect class="aws" x="830" y="215" width="220" height="160" rx="14"/>
+  <text class="t" x="850" y="255">Lambda: API</text>
+  <text class="s" x="850" y="282">Turn-back rules</text><text class="s" x="850" y="304">Driver tripwire</text>
+  <text class="s" x="850" y="326">Trips, badges</text>
+  <rect class="oss" x="845" y="340" width="190" height="26" rx="8"/><text x="858" y="358" font-size="14" font-weight="700" fill="#1f6fd1">Strands Agents</text>
+
+  <rect class="aws" x="1100" y="215" width="150" height="160" rx="14"/>
+  <text class="t" x="1115" y="255">Bedrock</text><text class="s" x="1115" y="282">Amazon Nova</text>
+  <text class="s" x="1115" y="310">reads Hindi /</text><text class="s" x="1115" y="330">English posts,</text><text class="s" x="1115" y="350">explains answers</text>
+
+  <rect class="aws" x="830" y="440" width="220" height="100" rx="14"/>
+  <text class="t" x="850" y="480">DynamoDB</text><text class="s" x="850" y="505">one table: updates, reports,</text><text class="s" x="850" y="525">forecast, trips, scouts</text>
+
+  <!-- schedulers -->
+  <rect class="aws" x="560" y="560" width="245" height="110" rx="14"/>
+  <text class="t" x="576" y="598">EventBridge Scheduler</text><text class="s" x="590" y="623">every 10 min: forecast</text><text class="s" x="590" y="645">one-time: trip alert</text>
+  <rect class="aws" x="830" y="590" width="220" height="80" rx="14"/>
+  <text class="t" x="850" y="625">Lambda: refresh</text><text class="s" x="850" y="650">+ Lambda: trip alert</text>
+  <rect class="box" x="1100" y="590" width="150" height="80" rx="14"/>
+  <text class="t" x="1115" y="625">Open-Meteo</text><text class="s" x="1115" y="650">snowfall forecast</text>
+
+  <!-- dev -->
+  <rect class="oss" x="40" y="560" width="470" height="110" rx="14"/>
+  <text class="t" x="60" y="598">Built and run with AWS open source</text>
+  <text class="s" x="60" y="625">SAM CLI: build, test and deploy the whole stack</text>
+  <text class="s" x="60" y="648">LocalStack: DynamoDB on a laptop for offline development</text>
+
+  <!-- arrows -->
+  <path class="l" d="M240 175 L300 270"/><path class="l" d="M240 295 L300 295"/><path class="l" d="M240 415 L300 330"/>
+  <path class="l" d="M405 360 L405 420"/>
+  <path class="l" d="M510 295 L570 295"/>
+  <path class="l" d="M770 295 L830 295"/>
+  <path class="l" d="M1050 295 L1100 295"/>
+  <path class="l" d="M940 375 L940 440"/>
+  <path class="l" d="M805 615 L830 630"/>
+  <path class="l" d="M1050 630 L1100 630"/>
+  <path class="l" d="M940 590 L940 540"/>
+  
+</svg>

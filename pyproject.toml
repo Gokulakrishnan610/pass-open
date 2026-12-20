@@ -1,7 +1,7 @@
 [project]
 name = "pass-open"
 version = "0.1.0"
-description = "Add your description here"
+description = "Pass Open? - snow-road go / turn-back answers for Manali to Sissu, on AWS"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
