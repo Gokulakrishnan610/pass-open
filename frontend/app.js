@@ -19,8 +19,10 @@ async function api(method, path, body = {}) {
   const opts = { method, headers: { "content-type": "application/json" } };
   if (method === "GET") url += "?" + new URLSearchParams(payload);
   else opts.body = JSON.stringify(payload);
+  const t0 = performance.now();
   const res = await fetch(url, opts);
   const data = await res.json();
+  state.lastMs = Math.round(performance.now() - t0);
   if (!res.ok) throw new Error(data.error || res.statusText);
   return data;
 }
@@ -102,8 +104,23 @@ function badgeIcon(name) {
   return "map-pin";
 }
 
+function renderAws(s) {
+  const a = s.aws;
+  if (!a) return;
+  const onAws = a.region !== "local";
+  const ai = s.model.startsWith("Amazon Bedrock") ? "Amazon Bedrock · Nova Lite" : s.model;
+  $("awsbar").innerHTML = `
+    <span class="aws-live">${icon("server")}${onAws ? "Live on AWS" : "Local dev"}</span>
+    <span>API Gateway → Lambda <b>${esc(a.function.replace(/-[A-Za-z0-9]{8,}$/, ""))}</b> (${esc(a.region)}, arm64)</span>
+    <span>${icon("database")}DynamoDB <b>${esc(a.table.replace(/-[A-Za-z0-9]{8,}$/, ""))}</b> · ${a.records} ${a.records === 1 ? "record" : "records"}</span>
+    <span>${icon("clock")}${s.mode === "live" && s.forecast_updated ? `EventBridge Scheduler refreshed the forecast at ${fmtTime(s.forecast_updated)}` : "EventBridge Scheduler refreshes the live forecast every 10 min"}</span>
+    <span>${icon("sparkles")}AI: ${esc(ai)}, rule fallback</span>
+    ${state.lastMs ? `<span class="ms">${state.lastMs} ms</span>` : ""}`;
+}
+
 function renderStatus(s) {
   loadLiveWeather(s.checkpoints);
+  renderAws(s);
   state.status = s;
   $("model-line").textContent = "AI agent: Strands Agents on " + s.model;
   $("clock").textContent = fmtTime(s.at);

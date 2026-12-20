@@ -116,7 +116,7 @@ textarea { resize: vertical; line-height: 1.5; }
 
 /* -------------------------------------------------------------- story */
 .story { background: var(--canvas); border-bottom: 1px solid var(--hairline); }
-.story-inner { max-width: 1280px; margin: 0 auto; padding: 14px 20px; display: flex; align-items: center; gap: 20px; }
+.story-inner { max-width: 1280px; margin: 0 auto; padding: 14px 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; }
 .story-head { display: flex; flex-direction: column; gap: 2px; flex: none; }
 .story-title { font-size: 13px; font-weight: 600; color: var(--ink); }
 .steps { list-style: none; margin: 0; padding: 0; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; flex: 1; }
@@ -329,3 +329,13 @@ textarea { resize: vertical; line-height: 1.5; }
 .wx-label .i { width: 14px; height: 14px; color: #128c4a; }
 .wx-chip { padding: 4px 10px; border-radius: 999px; background: var(--parchment); font-variant-numeric: tabular-nums; }
 .wx-chip b { color: var(--ink); font-weight: 600; }
+
+/* Live AWS proof bar */
+.awsbar { flex-basis: 100%; margin-top: 0 !important; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-top: 10px; font-size: 12px; color: var(--muted); }
+.awsbar:empty { display: none; }
+.awsbar span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.awsbar .i { width: 13px; height: 13px; }
+.awsbar b { color: var(--ink); font-weight: 600; }
+.awsbar .aws-live { padding: 3px 9px; border-radius: 999px; background: #232f3e; color: #fff; font-weight: 600; }
+.awsbar .aws-live .i { color: #ff9900; }
+.awsbar .ms { font-variant-numeric: tabular-nums; }

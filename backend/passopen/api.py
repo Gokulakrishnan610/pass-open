@@ -149,6 +149,12 @@ def r_status(mode, body, at):
         "forecast_source": fc and fc.get("source"),
         "leaderboard": board,
         "model": agent.model_label(),
+        "aws": {
+            "region": os.environ.get("AWS_REGION", "local"),
+            "function": os.environ.get("AWS_LAMBDA_FUNCTION_NAME", "local dev server"),
+            "table": os.environ.get("TABLE_NAME", "PassOpen"),
+            "records": len(closures) + len(reports) + len(board),
+        },
         "samples": {"posts": demo.SAMPLE_POSTS, "stuck": demo.STUCK_REPORTS} if mode == "demo" else None,
     }
 
