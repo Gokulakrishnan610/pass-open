@@ -24,11 +24,11 @@
   <text class="t" x="60" y="405">Officials</text><text class="s" x="60" y="430">Paste police / BRO posts</text>
 
   <!-- edge -->
-  <rect class="aws" x="300" y="230" width="210" height="130" rx="14"/>
-  <text class="t" x="320" y="270">CloudFront</text><text class="s" x="320" y="295">one HTTPS address</text>
-  <text class="s" x="320" y="320">/ → S3 web page</text><text class="s" x="320" y="342">/api/* → API Gateway</text>
-  <rect class="aws" x="300" y="420" width="210" height="80" rx="14"/>
-  <text class="t" x="320" y="455">S3</text><text class="s" x="320" y="480">web page (private, OAC)</text>
+  <rect class="box" x="300" y="230" width="210" height="130" rx="14"/>
+  <text class="t" x="320" y="270">Web page</text><text class="s" x="320" y="295">static HTML + JS</text>
+  <text class="s" x="320" y="320">hosted on Vercel</text><text class="s" x="320" y="342">calls the HTTPS API →</text>
+  <rect class="aws" x="300" y="420" width="210" height="80" rx="14" stroke-dasharray="8 6"/>
+  <text class="t" x="320" y="455">S3 + CloudFront</text><text class="s" x="320" y="480">optional (WithCdn=true)</text>
 
   <rect class="aws" x="570" y="245" width="200" height="100" rx="14"/>
   <text class="t" x="590" y="285">API Gateway</text><text class="s" x="590" y="310">HTTP API</text>

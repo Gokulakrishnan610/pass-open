@@ -4,6 +4,8 @@
 
 Built for **Winter Hacks** (WeMakeDevs × AWS Builder Center, 17–20 Dec 2026).
 
+**Live:** https://pass-open.vercel.app (open "Sample day" and tap through steps 1–5)
+
 ![Architecture](docs/architecture.png)
 
 ## The problem
@@ -46,7 +48,7 @@ The rules are plain Python ([`decision.py`](backend/passopen/decision.py)), so t
 | Data | **Amazon DynamoDB**, one table | Official updates, scout reports, forecast, trips, scouts and badges, split by `live` / `demo` |
 | Forecast every 10 minutes | **Amazon EventBridge Scheduler** → Lambda | Fresh forecast even when nobody is using the app |
 | Trip alerts | **EventBridge Scheduler** one-time schedule per trip → Lambda | Fires 20 minutes before that trip's turn-back time |
-| Web page | **Amazon S3** (private) + **Amazon CloudFront** (OAC) | One HTTPS address; `/api/*` is routed to API Gateway |
+| Web page | Static HTML/JS on **Vercel** (calls the API Gateway URL). Optional **Amazon S3 + CloudFront** (OAC) with `WITH_CDN=true` | New AWS accounts can't create CloudFront until AWS verifies them, so the page is on Vercel for now; all the logic and data run on AWS |
 | Build, test, deploy | **AWS SAM CLI** (open source) | The whole stack is one [`template.yaml`](template.yaml) |
 | Offline development | **LocalStack** + Ollama | Same code, DynamoDB on a laptop and a local model |
 
@@ -60,7 +62,7 @@ Needs the AWS CLI (logged in), SAM CLI and Docker.
 ./scripts/deploy.sh          # region ap-south-1 by default
 ```
 
-The script builds the Lambdas, deploys the stack, uploads the page, loads the sample day and prints the CloudFront URL.
+The script builds the Lambdas, deploys the stack, loads the sample day, writes the API URL into `frontend/config.js` and deploys the page with the Vercel CLI. `WITH_CDN=true ./scripts/deploy.sh` puts the page on S3 + CloudFront instead.
 
 ### On your laptop
 

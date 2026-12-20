@@ -1,1 +1,1 @@
-window.PASSOPEN_API = "";  // same origin locally; set by deploy.sh on AWS
+window.PASSOPEN_API = "https://4hte2qpnh6.execute-api.ap-south-1.amazonaws.com";

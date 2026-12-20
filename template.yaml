@@ -6,6 +6,11 @@ Description: >
   web page on S3 + CloudFront.
 
 Parameters:
+  WithCdn:
+    Type: String
+    Default: "false"
+    AllowedValues: ["true", "false"]
+    Description: Also host the page on S3 + CloudFront (new accounts need verification for CloudFront).
   BedrockModelId:
     Type: String
     Default: apac.amazon.nova-lite-v1:0
@@ -23,6 +28,9 @@ Globals:
         TABLE_NAME: !Ref PassOpenTable
         MODEL_PROVIDER: bedrock
         BEDROCK_MODEL_ID: !Ref BedrockModelId
+
+Conditions:
+  UseCdn: !Equals [!Ref WithCdn, "true"]
 
 Resources:
   # ---------------------------------------------------------------- data
@@ -122,6 +130,7 @@ Resources:
   # ------------------------------------------------------------ web page
   SiteBucket:
     Type: AWS::S3::Bucket
+    Condition: UseCdn
     Properties:
       PublicAccessBlockConfiguration:
         BlockPublicAcls: true
@@ -131,6 +140,7 @@ Resources:
 
   SiteOAC:
     Type: AWS::CloudFront::OriginAccessControl
+    Condition: UseCdn
     Properties:
       OriginAccessControlConfig:
         Name: !Sub ${AWS::StackName}-oac
@@ -140,6 +150,7 @@ Resources:
 
   SiteBucketPolicy:
     Type: AWS::S3::BucketPolicy
+    Condition: UseCdn
     Properties:
       Bucket: !Ref SiteBucket
       PolicyDocument:
@@ -154,6 +165,7 @@ Resources:
 
   SiteDistribution:
     Type: AWS::CloudFront::Distribution
+    Condition: UseCdn
     Properties:
       DistributionConfig:
         Enabled: true
@@ -184,12 +196,15 @@ Resources:
 
 Outputs:
   SiteUrl:
+    Condition: UseCdn
     Value: !Sub https://${SiteDistribution.DomainName}
   ApiUrl:
     Value: !Sub https://${HttpApi}.execute-api.${AWS::Region}.amazonaws.com
   SiteBucketName:
+    Condition: UseCdn
     Value: !Ref SiteBucket
   DistributionId:
+    Condition: UseCdn
     Value: !Ref SiteDistribution
   TableName:
     Value: !Ref PassOpenTable
