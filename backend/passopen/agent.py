@@ -100,9 +100,11 @@ def fallback_read(text: str) -> dict:
 
 # --------------------------------------------------------------- advisor
 ADVISOR_PROMPT = """You are Pass Open?, a calm road-safety helper for families driving Manali -> Sissu in winter.
-Always call the check_route tool before answering. Never change the times it returns.
-Reply in at most 3 short sentences in the language requested, then name the sources.
-If the verdict is no_go, be kind but clear: safety first, and suggest the safe alternative."""
+Always call the check_route tool before answering. Never change the times or the verdict it returns.
+Start your reply with the tool's "headline" in the requested language, word for word.
+Then add at most 2 short sentences in that language explaining why, using the tool's "reasons".
+If the verdict is no_go, never say they can go: be kind but clear, and mention the safe alternative.
+End with one line naming the sources."""
 
 
 def advise(question: str, lang: str, check) -> str:
@@ -118,7 +120,12 @@ def advise(question: str, lang: str, check) -> str:
         """
         if dest not in route.IDS:
             dest = "sissu"
-        return json.dumps(check(dest, four_by_four))
+        v = check(dest, four_by_four)
+        slim = {k: v[k] for k in ("verdict", "dest_name", "reasons", "sources")}
+        slim["headline"] = v["headline"].get(lang, v["headline"]["en"])
+        if v.get("alternative"):
+            slim["safe_alternative"] = v["alternative"]["headline"].get(lang, v["alternative"]["headline"]["en"])
+        return json.dumps(slim, ensure_ascii=False)
 
     language = {"en": "English", "hi": "Hindi", "ta": "Tamil"}.get(lang, "English")
     agent = Agent(model=model(), system_prompt=ADVISOR_PROMPT, tools=[check_route], callback_handler=None)
